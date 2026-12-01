@@ -6,9 +6,6 @@ export default function AuthCard({ title, children }) {
         <p className="mb-1 text-center text-sm font-semibold text-indigo-600">My Todos</p>
         <h1 className="mb-6 text-center text-2xl font-bold text-slate-900">{title}</h1>
         {children}
-        <p className="mt-6 rounded-lg bg-amber-50 px-3 py-2 text-center text-xs text-amber-800">
-          Practice mode: accounts aren't connected yet, so any email and password work.
-        </p>
       </div>
     </main>
   )
