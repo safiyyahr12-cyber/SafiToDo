@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.vite/
+*.log
+.env
+supabase/.temp/
+.env.local
+!app/.env
