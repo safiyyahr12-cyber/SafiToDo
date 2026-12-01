@@ -5,10 +5,22 @@ import TodoItem from '../components/TodoItem.jsx'
 import { useUser } from '../lib/auth.jsx'
 import { listTodos, addTodo, updateTodo, deleteTodo } from '../lib/todos.js'
 
+const PRIORITY_ORDER = { High: 0, Medium: 1, Low: 2 }
+
+function sortTodos(items) {
+  return [...items].sort((a, b) => {
+    const pa = PRIORITY_ORDER[a.priority] ?? 1
+    const pb = PRIORITY_ORDER[b.priority] ?? 1
+    if (pa !== pb) return pa - pb
+    return new Date(a.created_at) - new Date(b.created_at)
+  })
+}
+
 export default function TodosPage() {
   const user = useUser()
   const [todos, setTodos] = useState([])
   const [newTitle, setNewTitle] = useState('')
+  const [newPriority, setNewPriority] = useState('Medium')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
 
@@ -22,7 +34,7 @@ export default function TodosPage() {
     setError('')
     listTodos()
       .then((data) => {
-        if (active) setTodos(data)
+        if (active) setTodos(sortTodos(data))
       })
       .catch((err) => {
         if (active) setError(err.message || 'Could not load your todos.')
@@ -44,9 +56,10 @@ export default function TodosPage() {
     if (!title) return
     setError('')
     try {
-      const todo = await addTodo(title)
-      setTodos([...todos, todo])
+      const todo = await addTodo(title, newPriority)
+      setTodos(sortTodos([...todos, todo]))
       setNewTitle('')
+      setNewPriority('Medium')
     } catch (err) {
       setError(err.message || 'Could not add that todo.')
     }
@@ -72,6 +85,26 @@ export default function TodosPage() {
     }
   }
 
+  async function handleEdit(todo, title) {
+    setError('')
+    try {
+      await updateTodo(todo.id, { title })
+      setTodos(todos.map((t) => (t.id === todo.id ? { ...t, title } : t)))
+    } catch (err) {
+      setError(err.message || 'Could not change that todo.')
+    }
+  }
+
+  async function handlePriorityChange(todo, priority) {
+    setError('')
+    try {
+      await updateTodo(todo.id, { priority })
+      setTodos(sortTodos(todos.map((t) => (t.id === todo.id ? { ...t, priority } : t))))
+    } catch (err) {
+      setError(err.message || 'Could not change that priority.')
+    }
+  }
+
   const left = todos.filter((t) => !t.done).length
 
   return (
@@ -88,6 +121,16 @@ export default function TodosPage() {
             placeholder="What needs doing?"
             className="flex-1 rounded-lg border border-slate-300 bg-white px-4 py-2 focus:border-indigo-500 focus:outline-none"
           />
+          <select
+            value={newPriority}
+            onChange={(e) => setNewPriority(e.target.value)}
+            className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-slate-700 focus:border-indigo-500 focus:outline-none"
+            aria-label="Priority"
+          >
+            <option value="Low">Low</option>
+            <option value="Medium">Medium</option>
+            <option value="High">High</option>
+          </select>
           <button className="rounded-lg bg-indigo-600 px-4 py-2 font-medium text-white hover:bg-indigo-700">
             Add
           </button>
@@ -104,7 +147,14 @@ export default function TodosPage() {
         ) : (
           <ul className="divide-y divide-slate-100 rounded-lg bg-white shadow-sm">
             {todos.map((todo) => (
-              <TodoItem key={todo.id} todo={todo} onToggle={handleToggle} onDelete={handleDelete} />
+              <TodoItem
+                key={todo.id}
+                todo={todo}
+                onToggle={handleToggle}
+                onDelete={handleDelete}
+                onEdit={handleEdit}
+                onPriorityChange={handlePriorityChange}
+              />
             ))}
           </ul>
         )}
